@@ -1,0 +1,6 @@
+{
+  "name": "قليوب جو",
+  "description": "تطبيق النقل الذكي لأهالي قليوب وضواحيها مع تفاوض الأسعار، التتبع المباشر، الدفع الإلكتروني، التقييم الثنائي، ولوحة إدارة لاعتماد مدفوعات الكباتن.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,517 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (('email' in request.auth.token) &&
+         ('email_verified' in request.auth.token) &&
+         request.auth.token.email == 'dolpginmabe@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdmin(data) {
+      return data.adminId is string && data.adminId.size() >= 1 && data.adminId.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.fixedCommissionEgp is number && data.fixedCommissionEgp >= 0 && data.fixedCommissionEgp <= 500 &&
+             data.minCaptainBalanceEgp is number && data.minCaptainBalanceEgp >= 0 && data.minCaptainBalanceEgp <= 1000 &&
+             data.vodafoneCashNumber is string && data.vodafoneCashNumber.size() >= 3 && data.vodafoneCashNumber.size() <= 40 &&
+             data.instapayAddress is string && data.instapayAddress.size() >= 3 && data.instapayAddress.size() <= 80 &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 25)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.walletBalance is number && data.walletBalance >= 0 && data.walletBalance <= 100000 &&
+             data.preferredMode in ['rider', 'captain', 'admin'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCaptain(data) {
+      return data.captainId is string && data.captainId.size() >= 1 && data.captainId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80 &&
+             (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 25)) &&
+             data.vehicleType in ['sedan', 'ac_sedan', 'tuktuk', 'van'] &&
+             data.vehicleModel is string && data.vehicleModel.size() >= 2 && data.vehicleModel.size() <= 60 &&
+             data.plateNumber is string && data.plateNumber.size() >= 2 && data.plateNumber.size() <= 25 &&
+             data.serviceArea is string && data.serviceArea.size() >= 2 && data.serviceArea.size() <= 80 &&
+             data.online is bool &&
+             data.verificationStatus in ['pending', 'approved', 'suspended'] &&
+             data.walletBalance is number && data.walletBalance >= -500 && data.walletBalance <= 100000 &&
+             data.currentLat is number && data.currentLat >= 29.0 && data.currentLat <= 32.0 &&
+             data.currentLng is number && data.currentLng >= 30.0 && data.currentLng <= 33.0 &&
+             data.completedRides is int && data.completedRides >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRide(data) {
+      return data.riderId is string && data.riderId.size() >= 1 && data.riderId.size() <= 128 &&
+             data.riderName is string && data.riderName.size() >= 1 && data.riderName.size() <= 80 &&
+             (!('riderPhone' in data) || (data.riderPhone is string && data.riderPhone.size() <= 25)) &&
+             (!('captainId' in data) || (data.captainId is string && data.captainId.size() >= 1 && data.captainId.size() <= 128)) &&
+             (!('captainName' in data) || (data.captainName is string && data.captainName.size() >= 1 && data.captainName.size() <= 80)) &&
+             (!('captainPhone' in data) || (data.captainPhone is string && data.captainPhone.size() <= 25)) &&
+             (!('vehicleLabel' in data) || (data.vehicleLabel is string && data.vehicleLabel.size() <= 100)) &&
+             data.vehicleType in ['sedan', 'ac_sedan', 'tuktuk', 'van'] &&
+             data.pickupName is string && data.pickupName.size() >= 2 && data.pickupName.size() <= 120 &&
+             data.pickupLat is number && data.pickupLat >= 29.0 && data.pickupLat <= 32.0 &&
+             data.pickupLng is number && data.pickupLng >= 30.0 && data.pickupLng <= 33.0 &&
+             data.dropoffName is string && data.dropoffName.size() >= 2 && data.dropoffName.size() <= 120 &&
+             data.dropoffLat is number && data.dropoffLat >= 29.0 && data.dropoffLat <= 32.0 &&
+             data.dropoffLng is number && data.dropoffLng >= 30.0 && data.dropoffLng <= 33.0 &&
+             data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 200 &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 300 &&
+             data.proposedFare is number && data.proposedFare >= 10 && data.proposedFare <= 5000 &&
+             (!('agreedFare' in data) || (data.agreedFare is number && data.agreedFare >= 10 && data.agreedFare <= 5000)) &&
+             (!('commissionEgp' in data) || (data.commissionEgp is number && data.commissionEgp >= 0 && data.commissionEgp <= 500)) &&
+             data.paymentMethod in ['cash', 'wallet', 'instapay', 'vodafone_cash'] &&
+             data.paymentStatus in ['unpaid', 'pending_confirm', 'paid'] &&
+             (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 64)) &&
+             data.status in ['searching', 'accepted', 'arrived', 'in_progress', 'completed', 'cancelled'] &&
+             (!('captainLat' in data) || (data.captainLat is number && data.captainLat >= 29.0 && data.captainLat <= 32.0)) &&
+             (!('captainLng' in data) || (data.captainLng is number && data.captainLng >= 30.0 && data.captainLng <= 33.0)) &&
+             data.riderRated is bool &&
+             data.captainRated is bool &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOffer(data) {
+      return data.rideId is string && data.rideId.size() >= 1 && data.rideId.size() <= 128 &&
+             data.riderId is string && data.riderId.size() >= 1 && data.riderId.size() <= 128 &&
+             data.captainId is string && data.captainId.size() >= 1 && data.captainId.size() <= 128 &&
+             data.captainName is string && data.captainName.size() >= 1 && data.captainName.size() <= 80 &&
+             (!('captainPhone' in data) || (data.captainPhone is string && data.captainPhone.size() <= 25)) &&
+             data.captainRating is number && data.captainRating >= 0 && data.captainRating <= 5 &&
+             data.vehicleModel is string && data.vehicleModel.size() >= 2 && data.vehicleModel.size() <= 60 &&
+             data.plateNumber is string && data.plateNumber.size() >= 2 && data.plateNumber.size() <= 25 &&
+             data.offeredFare is number && data.offeredFare >= 10 && data.offeredFare <= 5000 &&
+             data.etaMinutes is int && data.etaMinutes >= 1 && data.etaMinutes <= 60 &&
+             data.captainLat is number && data.captainLat >= 29.0 && data.captainLat <= 32.0 &&
+             data.captainLng is number && data.captainLng >= 30.0 && data.captainLng <= 33.0 &&
+             data.status in ['pending', 'accepted', 'rejected', 'withdrawn'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 120)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRideMessage(data) {
+      return data.rideId is string && data.rideId.size() >= 1 && data.rideId.size() <= 128 &&
+             data.riderId is string && data.riderId.size() >= 1 && data.riderId.size() <= 128 &&
+             data.captainId is string && data.captainId.size() >= 1 && data.captainId.size() <= 128 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.senderRole in ['rider', 'captain'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRating(data) {
+      return data.rideId is string && data.rideId.size() >= 1 && data.rideId.size() <= 128 &&
+             data.fromUserId is string && data.fromUserId.size() >= 1 && data.fromUserId.size() <= 128 &&
+             data.fromName is string && data.fromName.size() >= 1 && data.fromName.size() <= 80 &&
+             data.targetUserId is string && data.targetUserId.size() >= 1 && data.targetUserId.size() <= 128 &&
+             data.direction in ['rider_to_captain', 'captain_to_rider'] &&
+             data.stars is int && data.stars >= 1 && data.stars <= 5 &&
+             data.tags is list && data.tags.size() <= 5 && (data.tags.size() == 0 || data.tags[0] is string) &&
+             (!('comment' in data) || (data.comment is string && data.comment.size() <= 250)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCaptainPayment(data) {
+      return data.captainId is string && data.captainId.size() >= 1 && data.captainId.size() <= 128 &&
+             data.captainName is string && data.captainName.size() >= 2 && data.captainName.size() <= 80 &&
+             data.amount is number && data.amount >= 10 && data.amount <= 20000 &&
+             data.method in ['vodafone_cash', 'instapay'] &&
+             data.referenceNumber is string && data.referenceNumber.size() >= 3 && data.referenceNumber.size() <= 64 &&
+             data.senderWallet is string && data.senderWallet.size() >= 3 && data.senderWallet.size() <= 40 &&
+             (!('receiptImageBase64' in data) || (data.receiptImageBase64 is string && data.receiptImageBase64.size() <= 350000)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 200)) &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 200)) &&
+             (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128)) &&
+             (!('reviewedAt' in data) || (data.reviewedAt is timestamp && data.reviewedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // 4. Collection Rules
+    match /app_settings/{settingId} {
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+                               isValidId(settingId) &&
+                               incoming().keys().hasAll([
+                                 'fixedCommissionEgp', 'minCaptainBalanceEgp',
+                                 'vodafoneCashNumber', 'instapayAddress', 'updatedBy', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'fixedCommissionEgp', 'minCaptainBalanceEgp',
+                                 'vodafoneCashNumber', 'instapayAddress', 'updatedBy', 'updatedAt'
+                               ]) &&
+                               isValidAppSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(adminId) &&
+                               incoming().keys().hasAll(['adminId', 'email', 'createdAt']) &&
+                               incoming().keys().hasOnly(['adminId', 'email', 'createdAt']) &&
+                               isValidAdmin(incoming());
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'walletBalance', 'preferredMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'phone', 'email', 'photoUrl', 'walletBalance', 'preferredMode', 'createdAt', 'updatedAt']) &&
+                       incoming().walletBalance == 0 &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (isOwner(userId) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'photoUrl', 'walletBalance', 'preferredMode', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    match /captains/{captainId} {
+      allow get: if isSignedIn() && isValidId(captainId);
+      allow list: if isAdmin() || (isSignedIn() && existing().online == true && existing().verificationStatus == 'approved');
+
+      allow create: if isOwner(captainId) &&
+                       isValidId(captainId) &&
+                       incoming().captainId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'captainId', 'fullName', 'vehicleType', 'vehicleModel', 'plateNumber',
+                         'serviceArea', 'online', 'verificationStatus', 'walletBalance',
+                         'currentLat', 'currentLng', 'completedRides', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'captainId', 'fullName', 'contactPhone', 'vehicleType', 'vehicleModel', 'plateNumber',
+                         'serviceArea', 'online', 'verificationStatus', 'walletBalance',
+                         'currentLat', 'currentLng', 'completedRides', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().walletBalance == 50 &&
+                       incoming().verificationStatus == 'approved' &&
+                       incoming().completedRides == 0 &&
+                       isValidCaptain(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(captainId) &&
+                       isValidCaptain(incoming()) &&
+                       incoming().captainId == existing().captainId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (isOwner(captainId) &&
+                          incoming().verificationStatus == existing().verificationStatus &&
+                          incoming().walletBalance <= existing().walletBalance &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'fullName', 'contactPhone', 'vehicleType', 'vehicleModel', 'plateNumber',
+                            'serviceArea', 'online', 'currentLat', 'currentLng',
+                            'walletBalance', 'completedRides', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isAdmin() && isValidId(captainId);
+    }
+
+    match /rides/{rideId} {
+      allow get: if isSignedIn() && isValidId(rideId) && (
+        existing().riderId == request.auth.uid ||
+        existing().captainId == request.auth.uid ||
+        existing().status == 'searching' ||
+        isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && (
+        existing().riderId == request.auth.uid ||
+        existing().captainId == request.auth.uid ||
+        existing().status == 'searching'
+      ));
+
+      allow create: if isSignedIn() &&
+                       isValidId(rideId) &&
+                       incoming().riderId == request.auth.uid &&
+                       incoming().status == 'searching' &&
+                       incoming().paymentStatus == 'unpaid' &&
+                       incoming().riderRated == false &&
+                       incoming().captainRated == false &&
+                       !('captainId' in incoming()) &&
+                       !('agreedFare' in incoming()) &&
+                       !('riderPhone' in incoming()) &&
+                       !('captainPhone' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'riderId', 'riderName', 'vehicleType', 'pickupName', 'pickupLat', 'pickupLng',
+                         'dropoffName', 'dropoffLat', 'dropoffLng', 'distanceKm', 'estimatedMinutes',
+                         'proposedFare', 'paymentMethod', 'paymentStatus', 'status',
+                         'riderRated', 'captainRated', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'riderId', 'riderName', 'vehicleType', 'pickupName', 'pickupLat', 'pickupLng',
+                         'dropoffName', 'dropoffLat', 'dropoffLng', 'distanceKm', 'estimatedMinutes',
+                         'proposedFare', 'paymentMethod', 'paymentStatus', 'status',
+                         'riderRated', 'captainRated', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidRide(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(rideId) &&
+                       isValidRide(incoming()) &&
+                       incoming().riderId == existing().riderId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (existing().riderId == request.auth.uid &&
+                          existing().status == 'searching' &&
+                          incoming().status in ['searching', 'cancelled'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['proposedFare', 'paymentMethod', 'notes', 'status', 'updatedAt'])) ||
+                         (existing().riderId == request.auth.uid &&
+                          existing().status == 'searching' &&
+                          incoming().status == 'accepted' &&
+                          ('captainId' in incoming()) &&
+                          ('agreedFare' in incoming()) &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'captainId', 'captainName', 'captainPhone', 'riderPhone',
+                            'vehicleLabel', 'agreedFare', 'captainLat', 'captainLng',
+                            'status', 'updatedAt'
+                          ])) ||
+                         (existing().riderId == request.auth.uid &&
+                          existing().status in ['accepted', 'arrived'] &&
+                          incoming().status == 'cancelled' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (existing().riderId == request.auth.uid &&
+                          existing().status in ['accepted', 'arrived', 'in_progress', 'completed'] &&
+                          incoming().status == existing().status &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['paymentMethod', 'paymentReference', 'paymentStatus', 'riderRated', 'riderPhone', 'updatedAt'])) ||
+                         (existing().captainId == request.auth.uid &&
+                          existing().status in ['accepted', 'arrived', 'in_progress'] &&
+                          incoming().status in ['accepted', 'arrived', 'in_progress', 'completed'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['captainLat', 'captainLng', 'captainPhone', 'commissionEgp', 'status', 'paymentStatus', 'updatedAt'])) ||
+                         (existing().captainId == request.auth.uid &&
+                          existing().status == 'completed' &&
+                          incoming().status == 'completed' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['captainRated', 'paymentStatus', 'updatedAt']))
+                       );
+
+      allow delete: if isAdmin() && isValidId(rideId);
+
+      match /offers/{offerId} {
+        allow get: if isSignedIn() && isValidId(rideId) && isValidId(offerId) && (
+          existing().riderId == request.auth.uid ||
+          existing().captainId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && isValidId(rideId) && (
+          existing().riderId == request.auth.uid ||
+          existing().captainId == request.auth.uid ||
+          isAdmin()
+        );
+
+        allow create: if isSignedIn() &&
+                         isValidId(rideId) &&
+                         isValidId(offerId) &&
+                         incoming().rideId == rideId &&
+                         incoming().captainId == request.auth.uid &&
+                         incoming().status == 'pending' &&
+                         incoming().keys().hasAll([
+                           'rideId', 'riderId', 'captainId', 'captainName', 'captainRating',
+                           'vehicleModel', 'plateNumber', 'offeredFare', 'etaMinutes',
+                           'captainLat', 'captainLng', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'rideId', 'riderId', 'captainId', 'captainName', 'captainPhone', 'captainRating',
+                           'vehicleModel', 'plateNumber', 'offeredFare', 'etaMinutes',
+                           'captainLat', 'captainLng', 'status', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOffer(incoming()) &&
+                         exists(/databases/$(database)/documents/captains/$(request.auth.uid)) &&
+                         get(/databases/$(database)/documents/captains/$(request.auth.uid)).data.verificationStatus == 'approved' &&
+                         get(/databases/$(database)/documents/captains/$(request.auth.uid)).data.walletBalance >= 10 &&
+                         exists(/databases/$(database)/documents/rides/$(rideId)) &&
+                         get(/databases/$(database)/documents/rides/$(rideId)).data.status == 'searching' &&
+                         get(/databases/$(database)/documents/rides/$(rideId)).data.riderId == incoming().riderId;
+
+        allow update: if isSignedIn() &&
+                         isValidId(rideId) &&
+                         isValidId(offerId) &&
+                         isValidOffer(incoming()) &&
+                         incoming().rideId == existing().rideId &&
+                         incoming().riderId == existing().riderId &&
+                         incoming().captainId == existing().captainId &&
+                         incoming().createdAt == existing().createdAt && (
+                           isAdmin() ||
+                           (existing().captainId == request.auth.uid &&
+                            existing().status == 'pending' &&
+                            incoming().status in ['pending', 'withdrawn'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['offeredFare', 'etaMinutes', 'note', 'status', 'updatedAt'])) ||
+                           (existing().riderId == request.auth.uid &&
+                            existing().status == 'pending' &&
+                            incoming().status in ['accepted', 'rejected'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                         );
+
+        allow delete: if isAdmin() && isValidId(rideId) && isValidId(offerId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(rideId) && isValidId(messageId) && (
+          existing().riderId == request.auth.uid ||
+          existing().captainId == request.auth.uid ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && isValidId(rideId) && (
+          existing().riderId == request.auth.uid ||
+          existing().captainId == request.auth.uid ||
+          isAdmin()
+        );
+
+        allow create: if isSignedIn() &&
+                         isValidId(rideId) &&
+                         isValidId(messageId) &&
+                         incoming().rideId == rideId &&
+                         incoming().senderId == request.auth.uid &&
+                         (incoming().riderId == request.auth.uid || incoming().captainId == request.auth.uid) &&
+                         incoming().keys().hasAll([
+                           'rideId', 'riderId', 'captainId', 'senderId',
+                           'senderName', 'senderRole', 'text', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'rideId', 'riderId', 'captainId', 'senderId',
+                           'senderName', 'senderRole', 'text', 'createdAt'
+                         ]) &&
+                         isValidRideMessage(incoming()) &&
+                         exists(/databases/$(database)/documents/rides/$(rideId)) &&
+                         get(/databases/$(database)/documents/rides/$(rideId)).data.riderId == incoming().riderId &&
+                         get(/databases/$(database)/documents/rides/$(rideId)).data.captainId == incoming().captainId &&
+                         get(/databases/$(database)/documents/rides/$(rideId)).data.status in ['accepted', 'arrived', 'in_progress'];
+
+        allow update, delete: if isAdmin() && isValidId(rideId) && isValidId(messageId);
+      }
+    }
+
+    match /ratings/{ratingId} {
+      allow get: if isSignedIn() && isValidId(ratingId);
+      allow list: if isAdmin() || (isSignedIn() && (
+        existing().targetUserId == request.auth.uid ||
+        existing().fromUserId == request.auth.uid
+      ));
+
+      allow create: if isSignedIn() &&
+                       isValidId(ratingId) &&
+                       incoming().fromUserId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'rideId', 'fromUserId', 'fromName', 'targetUserId',
+                         'direction', 'stars', 'tags', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'rideId', 'fromUserId', 'fromName', 'targetUserId',
+                         'direction', 'stars', 'tags', 'comment', 'createdAt'
+                       ]) &&
+                       isValidRating(incoming()) &&
+                       exists(/databases/$(database)/documents/rides/$(incoming().rideId)) &&
+                       get(/databases/$(database)/documents/rides/$(incoming().rideId)).data.status == 'completed' &&
+                       ((incoming().direction == 'rider_to_captain' &&
+                         get(/databases/$(database)/documents/rides/$(incoming().rideId)).data.riderId == request.auth.uid &&
+                         get(/databases/$(database)/documents/rides/$(incoming().rideId)).data.captainId == incoming().targetUserId) ||
+                        (incoming().direction == 'captain_to_rider' &&
+                         get(/databases/$(database)/documents/rides/$(incoming().rideId)).data.captainId == request.auth.uid &&
+                         get(/databases/$(database)/documents/rides/$(incoming().rideId)).data.riderId == incoming().targetUserId));
+
+      allow update, delete: if isAdmin() && isValidId(ratingId);
+    }
+
+    match /captain_payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (
+        existing().captainId == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && existing().captainId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(paymentId) &&
+                       incoming().captainId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       !('adminNote' in incoming()) &&
+                       !('reviewedBy' in incoming()) &&
+                       !('reviewedAt' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'captainId', 'captainName', 'amount', 'method',
+                         'referenceNumber', 'senderWallet', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'captainId', 'captainName', 'amount', 'method',
+                         'referenceNumber', 'senderWallet', 'receiptImageBase64',
+                         'notes', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCaptainPayment(incoming()) &&
+                       exists(/databases/$(database)/documents/captains/$(request.auth.uid));
+
+      allow update: if isSignedIn() &&
+                       isValidId(paymentId) &&
+                       isValidCaptainPayment(incoming()) &&
+                       incoming().captainId == existing().captainId &&
+                       incoming().amount == existing().amount &&
+                       incoming().createdAt == existing().createdAt &&
+                       isAdmin() &&
+                       existing().status == 'pending' &&
+                       incoming().status in ['approved', 'rejected'] &&
+                       incoming().reviewedBy == request.auth.uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'status', 'adminNote', 'reviewedBy', 'reviewedAt', 'updatedAt'
+                       ]);
+
+      allow delete: if isAdmin() && isValidId(paymentId);
+    }
+  }
+}

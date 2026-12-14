@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Global platform configuration controlled exclusively by Admin.",
+      "type": "object",
+      "properties": {
+        "fixedCommissionEgp": { "type": "number", "description": "Fixed commission per completed ride in EGP" },
+        "minCaptainBalanceEgp": { "type": "number", "description": "Minimum captain wallet balance required to accept rides" },
+        "vodafoneCashNumber": { "type": "string", "description": "Official Vodafone Cash receiver number" },
+        "instapayAddress": { "type": "string", "description": "Official InstaPay address" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fixedCommissionEgp", "minCaptainBalanceEgp", "vodafoneCashNumber", "instapayAddress", "updatedBy", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, contact phone, wallet balance, and preferred role mode.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "walletBalance": { "type": "number" },
+        "preferredMode": { "type": "string", "enum": ["rider", "captain", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "walletBalance", "preferredMode", "createdAt", "updatedAt"]
+    },
+    "CaptainProfile": {
+      "title": "CaptainProfile",
+      "description": "Captain vehicle info, contact phone, live GPS coordinates, verification status, and wallet.",
+      "type": "object",
+      "properties": {
+        "captainId": { "type": "string" },
+        "fullName": { "type": "string" },
+        "contactPhone": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["sedan", "ac_sedan", "tuktuk", "van"] },
+        "vehicleModel": { "type": "string" },
+        "plateNumber": { "type": "string" },
+        "serviceArea": { "type": "string" },
+        "online": { "type": "boolean" },
+        "verificationStatus": { "type": "string", "enum": ["pending", "approved", "suspended"] },
+        "walletBalance": { "type": "number" },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "completedRides": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "captainId", "fullName", "vehicleType", "vehicleModel", "plateNumber",
+        "serviceArea", "online", "verificationStatus", "walletBalance",
+        "currentLat", "currentLng", "completedRides", "createdAt", "updatedAt"
+      ]
+    },
+    "Ride": {
+      "title": "Ride",
+      "description": "Ride request with high-precision coordinates, negotiable fare, post-accept contact phones, and live tracking.",
+      "type": "object",
+      "properties": {
+        "riderId": { "type": "string" },
+        "riderName": { "type": "string" },
+        "riderPhone": { "type": "string" },
+        "captainId": { "type": "string" },
+        "captainName": { "type": "string" },
+        "captainPhone": { "type": "string" },
+        "vehicleLabel": { "type": "string" },
+        "vehicleType": { "type": "string", "enum": ["sedan", "ac_sedan", "tuktuk", "van"] },
+        "pickupName": { "type": "string" },
+        "pickupLat": { "type": "number" },
+        "pickupLng": { "type": "number" },
+        "dropoffName": { "type": "string" },
+        "dropoffLat": { "type": "number" },
+        "dropoffLng": { "type": "number" },
+        "distanceKm": { "type": "number" },
+        "estimatedMinutes": { "type": "integer" },
+        "proposedFare": { "type": "number" },
+        "agreedFare": { "type": "number" },
+        "commissionEgp": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "wallet", "instapay", "vodafone_cash"] },
+        "paymentStatus": { "type": "string", "enum": ["unpaid", "pending_confirm", "paid"] },
+        "paymentReference": { "type": "string" },
+        "status": { "type": "string", "enum": ["searching", "accepted", "arrived", "in_progress", "completed", "cancelled"] },
+        "captainLat": { "type": "number" },
+        "captainLng": { "type": "number" },
+        "riderRated": { "type": "boolean" },
+        "captainRated": { "type": "boolean" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "riderId", "riderName", "vehicleType", "pickupName", "pickupLat", "pickupLng",
+        "dropoffName", "dropoffLat", "dropoffLng", "distanceKm", "estimatedMinutes",
+        "proposedFare", "paymentMethod", "paymentStatus", "status",
+        "riderRated", "captainRated", "createdAt", "updatedAt"
+      ]
+    },
+    "RideOffer": {
+      "title": "RideOffer",
+      "description": "Captain fare negotiation offer for a searching ride.",
+      "type": "object",
+      "properties": {
+        "rideId": { "type": "string" },
+        "riderId": { "type": "string" },
+        "captainId": { "type": "string" },
+        "captainName": { "type": "string" },
+        "captainPhone": { "type": "string" },
+        "captainRating": { "type": "number" },
+        "vehicleModel": { "type": "string" },
+        "plateNumber": { "type": "string" },
+        "offeredFare": { "type": "number" },
+        "etaMinutes": { "type": "integer" },
+        "captainLat": { "type": "number" },
+        "captainLng": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "withdrawn"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "rideId", "riderId", "captainId", "captainName", "captainRating",
+        "vehicleModel", "plateNumber", "offeredFare", "etaMinutes",
+        "captainLat", "captainLng", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "RideChatMessage": {
+      "title": "RideChatMessage",
+      "description": "In-ride instant chat message between assigned captain and rider.",
+      "type": "object",
+      "properties": {
+        "rideId": { "type": "string" },
+        "riderId": { "type": "string" },
+        "captainId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["rider", "captain"] },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rideId", "riderId", "captainId", "senderId", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "MutualRating": {
+      "title": "MutualRating",
+      "description": "Mutual ride rating between rider and captain.",
+      "type": "object",
+      "properties": {
+        "rideId": { "type": "string" },
+        "fromUserId": { "type": "string" },
+        "fromName": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "direction": { "type": "string", "enum": ["rider_to_captain", "captain_to_rider"] },
+        "stars": { "type": "integer" },
+        "tags": { "type": "array" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rideId", "fromUserId", "fromName", "targetUserId", "direction", "stars", "tags", "createdAt"]
+    },
+    "CaptainPaymentRequest": {
+      "title": "CaptainPaymentRequest",
+      "description": "Captain recharge request via InstaPay or Vodafone Cash with screenshot receipt.",
+      "type": "object",
+      "properties": {
+        "captainId": { "type": "string" },
+        "captainName": { "type": "string" },
+        "amount": { "type": "number" },
+        "method": { "type": "string", "enum": ["vodafone_cash", "instapay"] },
+        "referenceNumber": { "type": "string" },
+        "senderWallet": { "type": "string" },
+        "receiptImageBase64": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "adminNote": { "type": "string" },
+        "reviewedBy": { "type": "string" },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "captainId", "captainName", "amount", "method", "referenceNumber",
+        "senderWallet", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized admin account entry.",
+      "type": "object",
+      "properties": {
+        "adminId": { "type": "string" },
+        "email": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminId", "email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Platform pricing, fixed commission, and receiver numbers."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles scoped to owner or admin."
+    },
+    "/captains/{captainId}": {
+      "schema": { "$ref": "#/entities/CaptainProfile" },
+      "description": "Registered captains in Qalyub and suburbs."
+    },
+    "/rides/{rideId}": {
+      "schema": { "$ref": "#/entities/Ride" },
+      "description": "Ride requests, post-accept contact phones, live tracking, and payment states."
+    },
+    "/rides/{rideId}/offers/{offerId}": {
+      "schema": { "$ref": "#/entities/RideOffer" },
+      "description": "Captain fare offers for a ride."
+    },
+    "/rides/{rideId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RideChatMessage" },
+      "description": "In-ride chat messages between assigned captain and rider."
+    },
+    "/ratings/{ratingId}": {
+      "schema": { "$ref": "#/entities/MutualRating" },
+      "description": "Mutual ratings between riders and captains."
+    },
+    "/captain_payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/CaptainPaymentRequest" },
+      "description": "Captain InstaPay/Vodafone Cash recharge receipts reviewed by admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role allowlist."
+    }
+  }
+}
